@@ -31,6 +31,7 @@ export interface Donation {
   amount: number;
   date: string;
   isAnonymous: boolean;
+  assistingMembers?: string[]; // Array of member names who assisted
 }
 
 // Storage keys

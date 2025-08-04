@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Badge } from '@/components/ui/badge';
 import {
   Table,
   TableBody,
@@ -18,9 +19,11 @@ import {
   addDonation, 
   updateDonation, 
   deleteDonation, 
-  Donation 
+  Donation,
+  getMembers,
+  Member
 } from '@/lib/storage';
-import { Gift, Plus, Edit, Trash2, DollarSign } from 'lucide-react';
+import { Gift, Plus, Edit, Trash2, DollarSign, X, Users } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -31,6 +34,7 @@ import {
 
 export default function Donations() {
   const [donations, setDonations] = useState<Donation[]>([]);
+  const [members, setMembers] = useState<Member[]>([]);
   const [editingDonation, setEditingDonation] = useState<Donation | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [formData, setFormData] = useState({
@@ -39,11 +43,14 @@ export default function Donations() {
     amount: '',
     date: new Date().toISOString().split('T')[0],
     isAnonymous: false,
+    assistingMembers: [] as string[],
   });
+  const [newAssistingMember, setNewAssistingMember] = useState('');
   const { toast } = useToast();
 
   useEffect(() => {
     setDonations(getDonations());
+    setMembers(getMembers());
   }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -83,6 +90,7 @@ export default function Donations() {
       amount: numericAmount,
       date: formData.date,
       isAnonymous: formData.isAnonymous,
+      assistingMembers: formData.assistingMembers,
     };
 
     if (editingDonation) {
@@ -111,7 +119,9 @@ export default function Donations() {
       amount: '',
       date: new Date().toISOString().split('T')[0],
       isAnonymous: false,
+      assistingMembers: [],
     });
+    setNewAssistingMember('');
     setEditingDonation(null);
   };
 
@@ -123,8 +133,26 @@ export default function Donations() {
       amount: donation.amount.toString(),
       date: donation.date,
       isAnonymous: donation.isAnonymous,
+      assistingMembers: donation.assistingMembers || [],
     });
     setIsDialogOpen(true);
+  };
+
+  const addAssistingMember = () => {
+    if (newAssistingMember.trim() && !formData.assistingMembers.includes(newAssistingMember.trim())) {
+      setFormData({
+        ...formData,
+        assistingMembers: [...formData.assistingMembers, newAssistingMember.trim()]
+      });
+      setNewAssistingMember('');
+    }
+  };
+
+  const removeAssistingMember = (memberToRemove: string) => {
+    setFormData({
+      ...formData,
+      assistingMembers: formData.assistingMembers.filter(member => member !== memberToRemove)
+    });
   };
 
   const handleDelete = (id: string) => {
@@ -237,6 +265,45 @@ export default function Donations() {
                 />
               </div>
 
+              <div className="space-y-2">
+                <Label htmlFor="assistingMembers" className="flex items-center gap-2">
+                  <Users className="w-4 h-4" />
+                  Assisting Members
+                </Label>
+                <div className="space-y-2">
+                  <div className="flex gap-2">
+                    <Input
+                      id="assistingMembers"
+                      value={newAssistingMember}
+                      onChange={(e) => setNewAssistingMember(e.target.value)}
+                      placeholder="Enter member name"
+                      onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addAssistingMember())}
+                    />
+                    <Button type="button" onClick={addAssistingMember} size="sm">
+                      <Plus className="w-4 h-4" />
+                    </Button>
+                  </div>
+                  {formData.assistingMembers.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {formData.assistingMembers.map((member, index) => (
+                        <Badge key={index} variant="secondary" className="flex items-center gap-1">
+                          {member}
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-auto p-0 hover:bg-transparent"
+                            onClick={() => removeAssistingMember(member)}
+                          >
+                            <X className="w-3 h-3" />
+                          </Button>
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
               <div className="flex gap-2">
                 <Button type="submit" className="flex-1">
                   {editingDonation ? 'Update' : 'Add'} Donation
@@ -316,6 +383,7 @@ export default function Donations() {
                     <TableHead>Date</TableHead>
                     <TableHead>Donor</TableHead>
                     <TableHead>Purpose</TableHead>
+                    <TableHead>Assisting Members</TableHead>
                     <TableHead className="text-right">Amount</TableHead>
                     <TableHead className="text-center">Actions</TableHead>
                   </TableRow>
@@ -336,6 +404,19 @@ export default function Donations() {
                           )}
                         </TableCell>
                         <TableCell>{donation.purpose}</TableCell>
+                        <TableCell>
+                          {donation.assistingMembers && donation.assistingMembers.length > 0 ? (
+                            <div className="flex flex-wrap gap-1">
+                              {donation.assistingMembers.map((member, index) => (
+                                <Badge key={index} variant="outline" className="text-xs">
+                                  {member}
+                                </Badge>
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="text-muted-foreground text-sm">None</span>
+                          )}
+                        </TableCell>
                         <TableCell className="text-right font-medium">
                           ${donation.amount.toLocaleString()}
                         </TableCell>

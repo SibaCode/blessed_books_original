@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,11 +33,20 @@ export default function Tithes() {
   const [amount, setAmount] = useState<string>('');
   const [viewingMember, setViewingMember] = useState<Member | null>(null);
   const { toast } = useToast();
+  const location = useLocation();
 
   useEffect(() => {
     setMembers(getMembers());
     setTithes(getTithes());
-  }, []);
+    
+    // Check if we should view a specific member from navigation state
+    if (location.state?.viewingMemberId) {
+      const member = getMembers().find(m => m.id === location.state.viewingMemberId);
+      if (member) {
+        setViewingMember(member);
+      }
+    }
+  }, [location.state]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

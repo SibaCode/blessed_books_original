@@ -19,7 +19,8 @@ import {
   deleteMember, 
   Member 
 } from '@/lib/storage';
-import { Users, Plus, Edit, Trash2, Mail, Phone, Calendar } from 'lucide-react';
+import { Users, Plus, Edit, Trash2, Mail, Phone, Calendar, User } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import {
   Dialog,
   DialogContent,
@@ -39,6 +40,7 @@ export default function Members() {
     dateJoined: new Date().toISOString().split('T')[0],
   });
   const { toast } = useToast();
+  const navigate = useNavigate();
 
   useEffect(() => {
     setMembers(getMembers());
@@ -278,7 +280,14 @@ export default function Members() {
                       return (
                         <TableRow key={member.id}>
                           <TableCell>
-                            <div className="font-medium">{member.name}</div>
+                            <div className="font-medium">
+                              <button
+                                onClick={() => navigate('/tithes', { state: { viewingMemberId: member.id } })}
+                                className="hover:text-primary transition-colors cursor-pointer text-left underline"
+                              >
+                                {member.name}
+                              </button>
+                            </div>
                           </TableCell>
                           <TableCell>
                             <div className="space-y-1">
