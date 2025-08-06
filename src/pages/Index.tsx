@@ -98,7 +98,7 @@ const Index = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Total Tithes</p>
-                <p className="text-2xl font-bold text-primary">${stats.totalTithes.toLocaleString()}</p>
+                <p className="text-2xl font-bold text-primary">R{stats.totalTithes.toLocaleString()}</p>
               </div>
               <Hand className="w-8 h-8 text-muted-foreground" />
             </div>
@@ -110,7 +110,7 @@ const Index = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Total Offerings</p>
-                <p className="text-2xl font-bold text-primary">${stats.totalOfferings.toLocaleString()}</p>
+                <p className="text-2xl font-bold text-primary">R{stats.totalOfferings.toLocaleString()}</p>
               </div>
               <Heart className="w-8 h-8 text-muted-foreground" />
             </div>
@@ -122,7 +122,7 @@ const Index = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Total Donations</p>
-                <p className="text-2xl font-bold text-primary">${stats.totalDonations.toLocaleString()}</p>
+                <p className="text-2xl font-bold text-primary">R{stats.totalDonations.toLocaleString()}</p>
               </div>
               <Gift className="w-8 h-8 text-muted-foreground" />
             </div>
@@ -142,7 +142,7 @@ const Index = () => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-muted-foreground">Total Income This Month</p>
-              <p className="text-3xl font-bold text-primary">${stats.thisMonthTotal.toLocaleString()}</p>
+              <p className="text-3xl font-bold text-primary">R{stats.thisMonthTotal.toLocaleString()}</p>
             </div>
             <DollarSign className="w-12 h-12 text-primary/30" />
           </div>
