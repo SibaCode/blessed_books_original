@@ -10,6 +10,9 @@ export default defineConfig(({ mode }) => ({
     host: "::",
     port: 8080,
   },
+  optimizeDeps: {
+    include: ["firebase/app", "firebase/firestore"],
+  },
   plugins: [
     react(),
     visualizer(),
