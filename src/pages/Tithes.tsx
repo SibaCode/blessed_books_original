@@ -36,19 +36,24 @@ export default function Tithes() {
   const location = useLocation();
 
   useEffect(() => {
-    setMembers(getMembers());
-    setTithes(getTithes());
-    
-    // Check if we should view a specific member from navigation state
-    if (location.state?.viewingMemberId) {
-      const member = getMembers().find(m => m.id === location.state.viewingMemberId);
-      if (member) {
-        setViewingMember(member);
+    const fetchData = async () => {
+      const members = await getMembers();
+      setMembers(members);
+  
+      const tithes = await getTithes();
+      setTithes(tithes);
+  
+      if (location.state?.viewingMemberId) {
+        const member = members.find(m => m.id === location.state.viewingMemberId);
+        if (member) {
+          setViewingMember(member);
+        }
       }
-    }
+    };
+  
+    fetchData();
   }, [location.state]);
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!selectedMember || !selectedYear || !selectedMonth || !amount) {
@@ -59,7 +64,7 @@ export default function Tithes() {
       });
       return;
     }
-
+  
     const numericAmount = parseFloat(amount);
     if (isNaN(numericAmount) || numericAmount <= 0) {
       toast({
@@ -69,9 +74,10 @@ export default function Tithes() {
       });
       return;
     }
-
-    upsertTithe(selectedMember, parseInt(selectedYear), parseInt(selectedMonth), numericAmount);
-    setTithes(getTithes());
+  
+    await upsertTithe(selectedMember, parseInt(selectedYear), parseInt(selectedMonth), numericAmount);
+    const tithes = await getTithes();
+    setTithes(tithes);
     setAmount('');
     setSelectedMonth('');
     
@@ -88,14 +94,14 @@ export default function Tithes() {
     return tithe ? tithe.amount : 0;
   };
 
-  const updateTitheAmount = (memberId: string, year: number, month: number, newAmount: string) => {
+  const updateTitheAmount = async (memberId: string, year: number, month: number, newAmount: string) => {
     const numericAmount = parseFloat(newAmount) || 0;
     if (numericAmount >= 0) {
-      upsertTithe(memberId, year, month, numericAmount);
-      setTithes(getTithes());
+      await upsertTithe(memberId, year, month, numericAmount);
+      const tithes = await getTithes();
+      setTithes(tithes);
     }
   };
-
   const getMemberYearTotal = (memberId: string, year: number): number => {
     return tithes
       .filter(t => t.memberId === memberId && t.year === year)
@@ -119,7 +125,7 @@ export default function Tithes() {
     const reportContent = `
       <div style="font-family: Arial, sans-serif; padding: 20px; max-width: 800px;">
         <div style="text-align: center; margin-bottom: 30px; border-bottom: 2px solid #8B5CF6; padding-bottom: 20px;">
-          <h1 style="color: #8B5CF6; margin: 0;">Church Finance Dashboard</h1>
+          <h1 style="color: #8B5CF6; margin: 0;">St Andreas Finance Dashboard</h1>
           <h2 style="color: #333; margin: 10px 0;">Tithe Report</h2>
           <p style="color: #666; margin: 5px 0;">Generated on ${new Date().toLocaleDateString()}</p>
         </div>
@@ -130,7 +136,7 @@ export default function Tithes() {
           <p style="margin: 5px 0;"><strong>Email:</strong> ${member.email}</p>
           <p style="margin: 5px 0;"><strong>Phone:</strong> ${member.phone}</p>
           <p style="margin: 5px 0;"><strong>Member Since:</strong> ${new Date(member.dateJoined).toLocaleDateString()}</p>
-          <p style="margin: 5px 0;"><strong>Total Contributions:</strong> $${getMemberAllTimeTotal(member.id).toLocaleString()}</p>
+          <p style="margin: 5px 0;"><strong>Total Contributions:</strong> R${getMemberAllTimeTotal(member.id).toLocaleString()}</p>
         </div>
 
         ${memberYears.map(year => `
@@ -147,9 +153,9 @@ export default function Tithes() {
                 <tr>
                   ${months.map((_, monthIndex) => {
                     const amount = getTitheAmount(member.id, year, monthIndex + 1);
-                    return `<td style="padding: 8px; border: 1px solid #ddd;">$${amount > 0 ? amount.toLocaleString() : '0'}</td>`;
+                    return `<td style="padding: 8px; border: 1px solid #ddd;">R${amount > 0 ? amount.toLocaleString() : '0'}</td>`;
                   }).join('')}
-                  <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold; background-color: #f8f9fa;">$${getMemberYearTotal(member.id, year).toLocaleString()}</td>
+                  <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold; background-color: #f8f9fa;">R${getMemberYearTotal(member.id, year).toLocaleString()}</td>
                 </tr>
               </tbody>
             </table>
@@ -221,7 +227,7 @@ export default function Tithes() {
             </CardHeader>
             <CardContent>
               <div className="text-3xl font-bold text-primary">
-                ${getMemberAllTimeTotal(viewingMember.id).toLocaleString()}
+                R{getMemberAllTimeTotal(viewingMember.id).toLocaleString()}
               </div>
               <p className="text-sm text-muted-foreground mt-2">All time total</p>
             </CardContent>
@@ -384,7 +390,7 @@ export default function Tithes() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="amount">Amount ($)</Label>
+                <Label htmlFor="amount">Amount (R)</Label>
                 <Input
                   id="amount"
                   type="number"
@@ -421,7 +427,7 @@ export default function Tithes() {
                   <div className="bg-muted p-3 rounded-lg">
                     <p className="text-sm text-muted-foreground">This Year Total</p>
                     <p className="text-xl font-bold text-primary">
-                      ${getMemberYearTotal(selectedMemberData.id, parseInt(selectedYear)).toLocaleString()}
+                      R{getMemberYearTotal(selectedMemberData.id, parseInt(selectedYear)).toLocaleString()}
                     </p>
                   </div>
                   <div className="bg-muted p-3 rounded-lg">
@@ -498,7 +504,7 @@ export default function Tithes() {
                       })}
                       <td className="p-2">
                         <div className="font-semibold text-primary">
-                          ${getMemberYearTotal(member.id, parseInt(selectedYear)).toLocaleString()}
+                          R{getMemberYearTotal(member.id, parseInt(selectedYear)).toLocaleString()}
                         </div>
                       </td>
                     </tr>

@@ -39,63 +39,53 @@ interface MonthlySummaryData {
 
 export default function MonthlySummary() {
   const [selectedYear, setSelectedYear] = useState<string>(currentYear.toString());
+  const [selectedMonth, setSelectedMonth] = useState<string>(new Date().getMonth().toString()); // 0-based
   const [summaryData, setSummaryData] = useState<MonthlySummaryData[]>([]);
 
   useEffect(() => {
     calculateSummary();
-  }, [selectedYear]);
+  }, [selectedYear, selectedMonth]);
 
-  const calculateSummary = () => {
+  const calculateSummary = async () => {
     const year = parseInt(selectedYear);
-    const tithes = getTithes().filter(t => t.year === year);
-    const offerings = getOfferings().filter(o => new Date(o.date).getFullYear() === year);
-    const donations = getDonations().filter(d => new Date(d.date).getFullYear() === year);
+    const month = parseInt(selectedMonth) + 1;
 
-    const monthlyData: MonthlySummaryData[] = months.map((monthName, index) => {
-      const month = index + 1;
-      
-      const monthTithes = tithes
-        .filter(t => t.month === month)
-        .reduce((sum, t) => sum + t.amount, 0);
-      
-      const monthOfferings = offerings
-        .filter(o => new Date(o.date).getMonth() + 1 === month)
-        .reduce((sum, o) => sum + o.amount, 0);
-      
-      const monthDonations = donations
-        .filter(d => new Date(d.date).getMonth() + 1 === month)
-        .reduce((sum, d) => sum + d.amount, 0);
+    const tithes = await getTithes();
+    const offerings = await getOfferings();
+    const donations = await getDonations();
 
-      const total = monthTithes + monthOfferings + monthDonations;
-
-      return {
-        month,
-        monthName,
-        tithes: monthTithes,
-        offerings: monthOfferings,
-        donations: monthDonations,
-        total,
-      };
+    const filteredTithes = tithes.filter(t => t.year === year && t.month === month);
+    const filteredOfferings = offerings.filter(o => {
+      const d = new Date(o.date);
+      return d.getFullYear() === year && d.getMonth() + 1 === month;
+    });
+    const filteredDonations = donations.filter(d => {
+      const dDate = new Date(d.date);
+      return dDate.getFullYear() === year && dDate.getMonth() + 1 === month;
     });
 
-    setSummaryData(monthlyData);
-  };
+    const totalTithes = filteredTithes.reduce((sum, t) => sum + t.amount, 0);
+    const totalOfferings = filteredOfferings.reduce((sum, o) => sum + o.amount, 0);
+    const totalDonations = filteredDonations.reduce((sum, d) => sum + d.amount, 0);
+    const total = totalTithes + totalOfferings + totalDonations;
 
-  const yearlyTotals = summaryData.reduce(
-    (acc, month) => ({
-      tithes: acc.tithes + month.tithes,
-      offerings: acc.offerings + month.offerings,
-      donations: acc.donations + month.donations,
-      total: acc.total + month.total,
-    }),
-    { tithes: 0, offerings: 0, donations: 0, total: 0 }
-  );
+    setSummaryData([
+      {
+        month,
+        monthName: months[month - 1],
+        tithes: totalTithes,
+        offerings: totalOfferings,
+        donations: totalDonations,
+        total,
+      },
+    ]);
+  };
 
   const generatePDF = () => {
     const element = document.getElementById('summary-report');
     const opt = {
       margin: 1,
-      filename: `church-financial-summary-${selectedYear}.pdf`,
+      filename: `church-financial-summary-${selectedYear}-${months[parseInt(selectedMonth)]}.pdf`,
       image: { type: 'jpeg', quality: 0.98 },
       html2canvas: { scale: 2 },
       jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
@@ -104,11 +94,13 @@ export default function MonthlySummary() {
     html2pdf().set(opt).from(element).save();
   };
 
-  const averageMonthly = {
-    tithes: yearlyTotals.tithes / 12,
-    offerings: yearlyTotals.offerings / 12,
-    donations: yearlyTotals.donations / 12,
-    total: yearlyTotals.total / 12,
+  const data = summaryData[0] || {
+    tithes: 0,
+    offerings: 0,
+    donations: 0,
+    total: 0,
+    monthName: '',
+    month: 0
   };
 
   return (
@@ -127,12 +119,25 @@ export default function MonthlySummary() {
         <div className="flex items-center gap-4">
           <Select value={selectedYear} onValueChange={setSelectedYear}>
             <SelectTrigger className="w-32">
-              <SelectValue />
+              <SelectValue placeholder="Year" />
             </SelectTrigger>
             <SelectContent>
               {years.map((year) => (
                 <SelectItem key={year} value={year.toString()}>
                   {year}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+            <SelectTrigger className="w-40">
+              <SelectValue placeholder="Month" />
+            </SelectTrigger>
+            <SelectContent>
+              {months.map((month, index) => (
+                <SelectItem key={index} value={index.toString()}>
+                  {month}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -152,9 +157,7 @@ export default function MonthlySummary() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Total Income</p>
-                <p className="text-2xl font-bold text-primary">
-                  ${yearlyTotals.total.toLocaleString()}
-                </p>
+                <p className="text-2xl font-bold text-primary">R{data.total.toLocaleString()}</p>
               </div>
               <DollarSign className="w-8 h-8 text-muted-foreground" />
             </div>
@@ -166,9 +169,7 @@ export default function MonthlySummary() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Total Tithes</p>
-                <p className="text-2xl font-bold text-primary">
-                  ${yearlyTotals.tithes.toLocaleString()}
-                </p>
+                <p className="text-2xl font-bold text-primary">R{data.tithes.toLocaleString()}</p>
               </div>
               <TrendingUp className="w-8 h-8 text-muted-foreground" />
             </div>
@@ -180,9 +181,7 @@ export default function MonthlySummary() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Total Offerings</p>
-                <p className="text-2xl font-bold text-primary">
-                  ${yearlyTotals.offerings.toLocaleString()}
-                </p>
+                <p className="text-2xl font-bold text-primary">R{data.offerings.toLocaleString()}</p>
               </div>
               <TrendingUp className="w-8 h-8 text-muted-foreground" />
             </div>
@@ -194,9 +193,7 @@ export default function MonthlySummary() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Total Donations</p>
-                <p className="text-2xl font-bold text-primary">
-                  ${yearlyTotals.donations.toLocaleString()}
-                </p>
+                <p className="text-2xl font-bold text-primary">R{data.donations.toLocaleString()}</p>
               </div>
               <TrendingUp className="w-8 h-8 text-muted-foreground" />
             </div>
@@ -207,16 +204,14 @@ export default function MonthlySummary() {
       {/* Detailed Summary Table */}
       <Card>
         <CardHeader>
-          <CardTitle>Monthly Financial Summary - {selectedYear}</CardTitle>
+          <CardTitle>Monthly Financial Summary - {data.monthName} {selectedYear}</CardTitle>
         </CardHeader>
         <CardContent>
           <div id="summary-report">
             <div className="mb-6 text-center">
               <h2 className="text-xl font-bold">Church Financial Summary</h2>
-              <p className="text-muted-foreground">Year: {selectedYear}</p>
-              <p className="text-sm text-muted-foreground">
-                Generated on {new Date().toLocaleDateString()}
-              </p>
+              <p className="text-muted-foreground">Month: {data.monthName} {selectedYear}</p>
+              <p className="text-sm text-muted-foreground">Generated on {new Date().toLocaleDateString()}</p>
             </div>
 
             <div className="overflow-x-auto">
@@ -231,52 +226,12 @@ export default function MonthlySummary() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {summaryData.map((month) => (
-                    <TableRow key={month.month}>
-                      <TableCell className="font-medium">{month.monthName}</TableCell>
-                      <TableCell className="text-right">
-                        ${month.tithes.toLocaleString()}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        ${month.offerings.toLocaleString()}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        ${month.donations.toLocaleString()}
-                      </TableCell>
-                      <TableCell className="text-right font-semibold">
-                        ${month.total.toLocaleString()}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                  <TableRow className="border-t-2 font-bold">
-                    <TableCell className="font-bold">YEARLY TOTALS</TableCell>
-                    <TableCell className="text-right font-bold text-primary">
-                      ${yearlyTotals.tithes.toLocaleString()}
-                    </TableCell>
-                    <TableCell className="text-right font-bold text-primary">
-                      ${yearlyTotals.offerings.toLocaleString()}
-                    </TableCell>
-                    <TableCell className="text-right font-bold text-primary">
-                      ${yearlyTotals.donations.toLocaleString()}
-                    </TableCell>
-                    <TableCell className="text-right font-bold text-primary text-lg">
-                      ${yearlyTotals.total.toLocaleString()}
-                    </TableCell>
-                  </TableRow>
-                  <TableRow className="border-t font-medium text-muted-foreground">
-                    <TableCell>MONTHLY AVERAGES</TableCell>
-                    <TableCell className="text-right">
-                      ${Math.round(averageMonthly.tithes).toLocaleString()}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      ${Math.round(averageMonthly.offerings).toLocaleString()}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      ${Math.round(averageMonthly.donations).toLocaleString()}
-                    </TableCell>
-                    <TableCell className="text-right font-semibold">
-                      ${Math.round(averageMonthly.total).toLocaleString()}
-                    </TableCell>
+                  <TableRow key={data.month}>
+                    <TableCell className="font-medium">{data.monthName}</TableCell>
+                    <TableCell className="text-right">R{data.tithes.toLocaleString()}</TableCell>
+                    <TableCell className="text-right">R{data.offerings.toLocaleString()}</TableCell>
+                    <TableCell className="text-right">R{data.donations.toLocaleString()}</TableCell>
+                    <TableCell className="text-right font-semibold">R{data.total.toLocaleString()}</TableCell>
                   </TableRow>
                 </TableBody>
               </Table>
@@ -286,33 +241,18 @@ export default function MonthlySummary() {
               <div className="bg-muted p-4 rounded-lg">
                 <h4 className="font-semibold mb-2">Income Breakdown</h4>
                 <div className="space-y-1 text-sm">
-                  <div>Tithes: {((yearlyTotals.tithes / yearlyTotals.total) * 100).toFixed(1)}%</div>
-                  <div>Offerings: {((yearlyTotals.offerings / yearlyTotals.total) * 100).toFixed(1)}%</div>
-                  <div>Donations: {((yearlyTotals.donations / yearlyTotals.total) * 100).toFixed(1)}%</div>
+                  <div>Tithes: {data.total > 0 ? ((data.tithes / data.total) * 100).toFixed(1) : 0}%</div>
+                  <div>Offerings: {data.total > 0 ? ((data.offerings / data.total) * 100).toFixed(1) : 0}%</div>
+                  <div>Donations: {data.total > 0 ? ((data.donations / data.total) * 100).toFixed(1) : 0}%</div>
                 </div>
               </div>
 
               <div className="bg-muted p-4 rounded-lg">
-                <h4 className="font-semibold mb-2">Growth Indicators</h4>
+                <h4 className="font-semibold mb-2">Activity Summary</h4>
                 <div className="space-y-1 text-sm">
-                  <div>Active Months: {summaryData.filter(m => m.total > 0).length}</div>
-                  <div>Peak Month: {summaryData.reduce((peak, month) => 
-                    month.total > peak.total ? month : peak, summaryData[0])?.monthName || 'N/A'}</div>
-                  <div>Consistency Score: {
-                    yearlyTotals.total > 0 ? 
-                    Math.round((summaryData.filter(m => m.total > 0).length / 12) * 100) + '%' : 
-                    'N/A'
-                  }</div>
-                </div>
-              </div>
-
-              <div className="bg-muted p-4 rounded-lg">
-                <h4 className="font-semibold mb-2">Report Summary</h4>
-                <div className="space-y-1 text-sm">
-                  <div>Report Period: {selectedYear}</div>
+                  <div>Report Period: {data.monthName} {selectedYear}</div>
                   <div>Generated: {new Date().toLocaleDateString()}</div>
-                  <div>Total Records: {summaryData.reduce((sum, m) => 
-                    sum + (m.total > 0 ? 1 : 0), 0)} months</div>
+                  <div>Total Income: R{data.total.toLocaleString()}</div>
                 </div>
               </div>
             </div>

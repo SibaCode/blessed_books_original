@@ -1,3 +1,16 @@
+import {
+  collection,
+  addDoc,
+  getDocs,
+  updateDoc,
+  deleteDoc,
+  doc,
+  query,
+  where,
+  setDoc,
+} from "firebase/firestore";
+import { db } from "./firebase"; // your firebase config
+
 // Data types
 export interface Member {
   id: string;
@@ -31,111 +44,55 @@ export interface Donation {
   amount: number;
   date: string;
   isAnonymous: boolean;
-  assistingMembers?: string[]; // Array of member names who assisted
+  assistingMembers?: string[];
 }
 
-// Storage keys
-const STORAGE_KEYS = {
-  MEMBERS: 'church_members',
-  TITHES: 'church_tithes',
-  OFFERINGS: 'church_offerings',
-  DONATIONS: 'church_donations',
-};
-
-// Generic storage functions
-function getFromStorage<T>(key: string, defaultValue: T[]): T[] {
-  try {
-    const data = localStorage.getItem(key);
-    return data ? JSON.parse(data) : defaultValue;
-  } catch (error) {
-    console.error(`Error reading ${key} from localStorage:`, error);
-    return defaultValue;
-  }
+// MEMBER FUNCTIONS
+export async function getMembers(): Promise<Member[]> {
+  const snapshot = await getDocs(collection(db, "members"));
+  return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Member));
 }
 
-function saveToStorage<T>(key: string, data: T[]): void {
-  try {
-    localStorage.setItem(key, JSON.stringify(data));
-  } catch (error) {
-    console.error(`Error saving ${key} to localStorage:`, error);
-  }
+export async function addMember(member: Omit<Member, "id">): Promise<Member> {
+  const docRef = await addDoc(collection(db, "members"), member);
+  return { id: docRef.id, ...member };
 }
 
-// Member functions
-export function getMembers(): Member[] {
-  return getFromStorage(STORAGE_KEYS.MEMBERS, []);
+export async function updateMember(id: string, updates: Partial<Member>) {
+  const memberRef = doc(db, "members", id);
+  await updateDoc(memberRef, updates);
 }
 
-export function saveMembers(members: Member[]): void {
-  saveToStorage(STORAGE_KEYS.MEMBERS, members);
+export async function deleteMember(id: string) {
+  await deleteDoc(doc(db, "members", id));
 }
 
-export function addMember(member: Omit<Member, 'id'>): Member {
-  const members = getMembers();
-  const newMember: Member = {
-    ...member,
-    id: Date.now().toString(),
-  };
-  members.push(newMember);
-  saveMembers(members);
-  return newMember;
+// TITHE FUNCTIONS
+export async function getTithes(): Promise<Tithe[]> {
+  const snapshot = await getDocs(collection(db, "tithes"));
+  return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Tithe));
 }
 
-export function updateMember(id: string, updates: Partial<Member>): void {
-  const members = getMembers();
-  const index = members.findIndex(m => m.id === id);
-  if (index !== -1) {
-    members[index] = { ...members[index], ...updates };
-    saveMembers(members);
-  }
+export async function addTithe(tithe: Omit<Tithe, "id">): Promise<Tithe> {
+  const docRef = await addDoc(collection(db, "tithes"), tithe);
+  return { id: docRef.id, ...tithe };
 }
 
-export function deleteMember(id: string): void {
-  const members = getMembers();
-  const filtered = members.filter(m => m.id !== id);
-  saveMembers(filtered);
+export async function updateTithe(id: string, updates: Partial<Tithe>) {
+  const titheRef = doc(db, "tithes", id);
+  await updateDoc(titheRef, updates);
 }
 
-// Tithe functions
-export function getTithes(): Tithe[] {
-  return getFromStorage(STORAGE_KEYS.TITHES, []);
-}
+export async function upsertTithe(memberId: string, year: number, month: number, amount: number) {
+  const tithesRef = collection(db, "tithes");
+  const q = query(tithesRef, where("memberId", "==", memberId), where("year", "==", year), where("month", "==", month));
+  const snapshot = await getDocs(q);
 
-export function saveTithes(tithes: Tithe[]): void {
-  saveToStorage(STORAGE_KEYS.TITHES, tithes);
-}
-
-export function addTithe(tithe: Omit<Tithe, 'id'>): Tithe {
-  const tithes = getTithes();
-  const newTithe: Tithe = {
-    ...tithe,
-    id: Date.now().toString(),
-  };
-  tithes.push(newTithe);
-  saveTithes(tithes);
-  return newTithe;
-}
-
-export function updateTithe(id: string, updates: Partial<Tithe>): void {
-  const tithes = getTithes();
-  const index = tithes.findIndex(t => t.id === id);
-  if (index !== -1) {
-    tithes[index] = { ...tithes[index], ...updates };
-    saveTithes(tithes);
-  }
-}
-
-export function upsertTithe(memberId: string, year: number, month: number, amount: number): void {
-  const tithes = getTithes();
-  const existingIndex = tithes.findIndex(t => 
-    t.memberId === memberId && t.year === year && t.month === month
-  );
-  
-  if (existingIndex !== -1) {
-    tithes[existingIndex].amount = amount;
+  if (!snapshot.empty) {
+    const existingDoc = snapshot.docs[0];
+    await updateDoc(existingDoc.ref, { amount });
   } else {
-    tithes.push({
-      id: Date.now().toString(),
+    await addDoc(tithesRef, {
       memberId,
       year,
       month,
@@ -143,76 +100,44 @@ export function upsertTithe(memberId: string, year: number, month: number, amoun
       dateRecorded: new Date().toISOString(),
     });
   }
-  
-  saveTithes(tithes);
 }
 
-// Offering functions
-export function getOfferings(): Offering[] {
-  return getFromStorage(STORAGE_KEYS.OFFERINGS, []);
+// OFFERING FUNCTIONS
+export async function getOfferings(): Promise<Offering[]> {
+  const snapshot = await getDocs(collection(db, "offerings"));
+  return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Offering));
 }
 
-export function saveOfferings(offerings: Offering[]): void {
-  saveToStorage(STORAGE_KEYS.OFFERINGS, offerings);
+export async function addOffering(offering: Omit<Offering, "id">): Promise<Offering> {
+  const docRef = await addDoc(collection(db, "offerings"), offering);
+  return { id: docRef.id, ...offering };
 }
 
-export function addOffering(offering: Omit<Offering, 'id'>): Offering {
-  const offerings = getOfferings();
-  const newOffering: Offering = {
-    ...offering,
-    id: Date.now().toString(),
-  };
-  offerings.push(newOffering);
-  saveOfferings(offerings);
-  return newOffering;
+export async function updateOffering(id: string, updates: Partial<Offering>) {
+  const offeringRef = doc(db, "offerings", id);
+  await updateDoc(offeringRef, updates);
 }
 
-export function updateOffering(id: string, updates: Partial<Offering>): void {
-  const offerings = getOfferings();
-  const index = offerings.findIndex(o => o.id === id);
-  if (index !== -1) {
-    offerings[index] = { ...offerings[index], ...updates };
-    saveOfferings(offerings);
-  }
+export async function deleteOffering(id: string) {
+  await deleteDoc(doc(db, "offerings", id));
 }
 
-export function deleteOffering(id: string): void {
-  const offerings = getOfferings();
-  const filtered = offerings.filter(o => o.id !== id);
-  saveOfferings(filtered);
+// DONATION FUNCTIONS
+export async function getDonations(): Promise<Donation[]> {
+  const snapshot = await getDocs(collection(db, "donations"));
+  return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Donation));
 }
 
-// Donation functions
-export function getDonations(): Donation[] {
-  return getFromStorage(STORAGE_KEYS.DONATIONS, []);
+export async function addDonation(donation: Omit<Donation, "id">): Promise<Donation> {
+  const docRef = await addDoc(collection(db, "donations"), donation);
+  return { id: docRef.id, ...donation };
 }
 
-export function saveDonations(donations: Donation[]): void {
-  saveToStorage(STORAGE_KEYS.DONATIONS, donations);
+export async function updateDonation(id: string, updates: Partial<Donation>) {
+  const donationRef = doc(db, "donations", id);
+  await updateDoc(donationRef, updates);
 }
 
-export function addDonation(donation: Omit<Donation, 'id'>): Donation {
-  const donations = getDonations();
-  const newDonation: Donation = {
-    ...donation,
-    id: Date.now().toString(),
-  };
-  donations.push(newDonation);
-  saveDonations(donations);
-  return newDonation;
-}
-
-export function updateDonation(id: string, updates: Partial<Donation>): void {
-  const donations = getDonations();
-  const index = donations.findIndex(d => d.id === id);
-  if (index !== -1) {
-    donations[index] = { ...donations[index], ...updates };
-    saveDonations(donations);
-  }
-}
-
-export function deleteDonation(id: string): void {
-  const donations = getDonations();
-  const filtered = donations.filter(d => d.id !== id);
-  saveDonations(filtered);
+export async function deleteDonation(id: string) {
+  await deleteDoc(doc(db, "donations", id));
 }

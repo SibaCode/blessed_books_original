@@ -15,44 +15,49 @@ const Index = () => {
   });
 
   useEffect(() => {
-    const members = getMembers();
-    const tithes = getTithes();
-    const offerings = getOfferings();
-    const donations = getDonations();
-    
-    const currentMonth = new Date().getMonth() + 1;
-    const currentYear = new Date().getFullYear();
-    
-    const totalTithes = tithes.reduce((sum, t) => sum + t.amount, 0);
-    const totalOfferings = offerings.reduce((sum, o) => sum + o.amount, 0);
-    const totalDonations = donations.reduce((sum, d) => sum + d.amount, 0);
-    
-    const thisMonthTithes = tithes
-      .filter(t => t.month === currentMonth && t.year === currentYear)
-      .reduce((sum, t) => sum + t.amount, 0);
-    
-    const thisMonthOfferings = offerings
-      .filter(o => {
-        const date = new Date(o.date);
-        return date.getMonth() + 1 === currentMonth && date.getFullYear() === currentYear;
-      })
-      .reduce((sum, o) => sum + o.amount, 0);
-    
-    const thisMonthDonations = donations
-      .filter(d => {
-        const date = new Date(d.date);
-        return date.getMonth() + 1 === currentMonth && date.getFullYear() === currentYear;
-      })
-      .reduce((sum, d) => sum + d.amount, 0);
-
-    setStats({
-      totalMembers: members.length,
-      totalTithes,
-      totalOfferings,
-      totalDonations,
-      thisMonthTotal: thisMonthTithes + thisMonthOfferings + thisMonthDonations,
-    });
+    const fetchStats = async () => {
+      const members = await getMembers();
+      const tithes = await getTithes();
+      const offerings = await getOfferings();
+      const donations = await getDonations();
+  
+      const currentMonth = new Date().getMonth() + 1;
+      const currentYear = new Date().getFullYear();
+  
+      const totalTithes = tithes.reduce((sum, t) => sum + t.amount, 0);
+      const totalOfferings = offerings.reduce((sum, o) => sum + o.amount, 0);
+      const totalDonations = donations.reduce((sum, d) => sum + d.amount, 0);
+  
+      const thisMonthTithes = tithes
+        .filter(t => t.month === currentMonth && t.year === currentYear)
+        .reduce((sum, t) => sum + t.amount, 0);
+  
+      const thisMonthOfferings = offerings
+        .filter(o => {
+          const date = new Date(o.date);
+          return date.getMonth() + 1 === currentMonth && date.getFullYear() === currentYear;
+        })
+        .reduce((sum, o) => sum + o.amount, 0);
+  
+      const thisMonthDonations = donations
+        .filter(d => {
+          const date = new Date(d.date);
+          return date.getMonth() + 1 === currentMonth && date.getFullYear() === currentYear;
+        })
+        .reduce((sum, d) => sum + d.amount, 0);
+  
+      setStats({
+        totalMembers: members.length,
+        totalTithes,
+        totalOfferings,
+        totalDonations,
+        thisMonthTotal: thisMonthTithes + thisMonthOfferings + thisMonthDonations,
+      });
+    };
+  
+    fetchStats();
   }, []);
+  
 
   const quickActions = [
     { title: 'Manage Tithes', description: 'Record and track member tithes', icon: Hand, link: '/tithes', color: 'bg-blue-500' },
@@ -69,7 +74,7 @@ const Index = () => {
           <Hand className="w-6 h-6 text-primary-foreground" />
         </div>
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Church Finance Dashboard</h1>
+          <h1 className="text-3xl font-bold text-foreground">St Andreas Finance Dashboard</h1>
           <p className="text-muted-foreground">Welcome to your comprehensive finance management system</p>
         </div>
       </div>

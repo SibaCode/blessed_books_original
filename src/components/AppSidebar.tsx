@@ -17,7 +17,8 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-
+import { Button } from '@/components/ui/button';
+import { Link } from 'react-router-dom';
 const navigationItems = [
   { title: "Tithes", url: "/tithes", icon: Hand },
   { title: "Offerings", url: "/offerings", icon: Heart },
@@ -49,8 +50,9 @@ export function AppSidebar() {
           </div>
           {open && (
             <div>
-              <h2 className="font-semibold text-foreground">Church Finance</h2>
+              <h2 className="font-semibold text-foreground"> <Link to="/">Church Finance</Link></h2>
               <p className="text-xs text-muted-foreground">Management System</p>
+            
             </div>
           )}
         </div>
@@ -68,7 +70,7 @@ export function AppSidebar() {
                   <SidebarMenuButton asChild className="w-full">
                     <NavLink 
                       to={item.url} 
-                      className={getNavClass}
+                      className="hover:bg-accent hover:text-accent-foreground transition-colors"
                       title={!open ? item.title : undefined}
                     >
                       <item.icon className="w-4 h-4 flex-shrink-0" />

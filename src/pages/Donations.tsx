@@ -49,13 +49,21 @@ export default function Donations() {
   const { toast } = useToast();
 
   useEffect(() => {
-    setDonations(getDonations());
-    setMembers(getMembers());
+    const fetchData = async () => {
+      const donations = await getDonations();
+      setDonations(donations);
+  
+      const members = await getMembers();
+      setMembers(members);
+    };
+  
+    fetchData();
   }, []);
+  
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+  
     if (!formData.purpose || !formData.amount) {
       toast({
         title: 'Error',
@@ -64,7 +72,7 @@ export default function Donations() {
       });
       return;
     }
-
+  
     if (!formData.isAnonymous && !formData.memberName.trim()) {
       toast({
         title: 'Error',
@@ -73,7 +81,7 @@ export default function Donations() {
       });
       return;
     }
-
+  
     const numericAmount = parseFloat(formData.amount);
     if (isNaN(numericAmount) || numericAmount <= 0) {
       toast({
@@ -83,7 +91,7 @@ export default function Donations() {
       });
       return;
     }
-
+  
     const donationData = {
       memberName: formData.isAnonymous ? '' : formData.memberName,
       purpose: formData.purpose,
@@ -92,25 +100,28 @@ export default function Donations() {
       isAnonymous: formData.isAnonymous,
       assistingMembers: formData.assistingMembers,
     };
-
+  
     if (editingDonation) {
-      updateDonation(editingDonation.id, donationData);
+      await updateDonation(editingDonation.id, donationData);
       toast({
         title: 'Success',
         description: 'Donation updated successfully',
       });
     } else {
-      addDonation(donationData);
+      await addDonation(donationData);
       toast({
         title: 'Success',
         description: 'Donation added successfully',
       });
     }
-
-    setDonations(getDonations());
+  
+    const donations = await getDonations();
+    setDonations(donations);
+  
     resetForm();
     setIsDialogOpen(false);
   };
+  
 
   const resetForm = () => {
     setFormData({
@@ -154,17 +165,18 @@ export default function Donations() {
       assistingMembers: formData.assistingMembers.filter(member => member !== memberToRemove)
     });
   };
-
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if (window.confirm('Are you sure you want to delete this donation?')) {
-      deleteDonation(id);
-      setDonations(getDonations());
+      await deleteDonation(id);          // wait for deletion to complete
+      const donations = await getDonations(); // wait for fresh donations
+      setDonations(donations);           // set state with actual data
       toast({
         title: 'Success',
         description: 'Donation deleted successfully',
       });
     }
   };
+  
 
   const totalDonations = donations.reduce((sum, donation) => sum + donation.amount, 0);
 
@@ -241,7 +253,7 @@ export default function Donations() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="amount">Amount ($)</Label>
+                <Label htmlFor="amount">Amount (R)</Label>
                 <Input
                   id="amount"
                   type="number"
@@ -332,7 +344,7 @@ export default function Donations() {
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold text-primary">
-              ${totalDonations.toLocaleString()}
+              R{totalDonations.toLocaleString()}
             </div>
             <p className="text-sm text-muted-foreground mt-1">
               From {donations.length} donations
@@ -418,7 +430,7 @@ export default function Donations() {
                           )}
                         </TableCell>
                         <TableCell className="text-right font-medium">
-                          ${donation.amount.toLocaleString()}
+                          R{donation.amount.toLocaleString()}
                         </TableCell>
                         <TableCell className="text-center">
                           <div className="flex gap-2 justify-center">

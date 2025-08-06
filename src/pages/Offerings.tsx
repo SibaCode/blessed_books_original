@@ -42,10 +42,14 @@ export default function Offerings() {
   const { toast } = useToast();
 
   useEffect(() => {
-    setOfferings(getOfferings());
+    async function fetchOfferings() {
+      const data = await getOfferings();
+      setOfferings(data);
+    }
+    fetchOfferings();
   }, []);
-
-  const handleSubmit = (e: React.FormEvent) => {
+  
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!formData.date || !formData.amount || !formData.service) {
@@ -56,7 +60,7 @@ export default function Offerings() {
       });
       return;
     }
-
+  
     const numericAmount = parseFloat(formData.amount);
     if (isNaN(numericAmount) || numericAmount <= 0) {
       toast({
@@ -66,9 +70,9 @@ export default function Offerings() {
       });
       return;
     }
-
+  
     if (editingOffering) {
-      updateOffering(editingOffering.id, {
+      await updateOffering(editingOffering.id, {
         date: formData.date,
         amount: numericAmount,
         service: formData.service,
@@ -79,7 +83,7 @@ export default function Offerings() {
         description: 'Offering updated successfully',
       });
     } else {
-      addOffering({
+      await addOffering({
         date: formData.date,
         amount: numericAmount,
         service: formData.service,
@@ -90,11 +94,14 @@ export default function Offerings() {
         description: 'Offering added successfully',
       });
     }
-
-    setOfferings(getOfferings());
+  
+    const updatedOfferings = await getOfferings();
+    setOfferings(updatedOfferings);
+  
     resetForm();
     setIsDialogOpen(false);
   };
+  
 
   const resetForm = () => {
     setFormData({
@@ -117,10 +124,11 @@ export default function Offerings() {
     setIsDialogOpen(true);
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if (window.confirm('Are you sure you want to delete this offering?')) {
-      deleteOffering(id);
-      setOfferings(getOfferings());
+      await deleteOffering(id);
+      const updatedOfferings = await getOfferings();
+      setOfferings(updatedOfferings);
       toast({
         title: 'Success',
         description: 'Offering deleted successfully',
@@ -169,7 +177,7 @@ export default function Offerings() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="amount">Amount ($)</Label>
+                <Label htmlFor="amount">Amount (R)</Label>
                 <Input
                   id="amount"
                   type="number"
@@ -234,7 +242,7 @@ export default function Offerings() {
             <div className="bg-muted p-4 rounded-lg">
               <p className="text-sm text-muted-foreground">Total Offerings</p>
               <p className="text-2xl font-bold text-primary">
-                ${totalOfferings.toLocaleString()}
+                R{totalOfferings.toLocaleString()}
               </p>
             </div>
             <div className="bg-muted p-4 rounded-lg">
@@ -246,7 +254,7 @@ export default function Offerings() {
             <div className="bg-muted p-4 rounded-lg">
               <p className="text-sm text-muted-foreground">Average Offering</p>
               <p className="text-2xl font-bold text-primary">
-                ${offerings.length > 0 ? (totalOfferings / offerings.length).toLocaleString() : '0'}
+                R{offerings.length > 0 ? (totalOfferings / offerings.length).toLocaleString() : '0'}
               </p>
             </div>
           </div>
@@ -287,7 +295,7 @@ export default function Offerings() {
                         </TableCell>
                         <TableCell>{offering.service}</TableCell>
                         <TableCell className="text-right font-medium">
-                          ${offering.amount.toLocaleString()}
+                          R{offering.amount.toLocaleString()}
                         </TableCell>
                         <TableCell className="max-w-xs truncate">
                           {offering.description || '-'}

@@ -16,7 +16,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           <header className="h-14 flex items-center justify-between px-4 border-b bg-card/50 backdrop-blur-sm sticky top-0 z-40">
             <div className="flex items-center gap-2">
               <SidebarTrigger className="lg:hidden" />
-              <h1 className="font-semibold text-lg text-foreground">Church Finance Dashboard</h1>
+              <h1 className="font-semibold text-lg text-foreground">St Andreas Finance Dashboard</h1>
             </div>
             <div className="text-sm text-muted-foreground">
               {new Date().toLocaleDateString('en-US', { 

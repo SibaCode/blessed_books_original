@@ -41,14 +41,17 @@ export default function Members() {
   });
   const { toast } = useToast();
   const navigate = useNavigate();
-
   useEffect(() => {
-    setMembers(getMembers());
+    async function fetchMembers() {
+      const data = await getMembers();
+      setMembers(data);
+    }
+    fetchMembers();
   }, []);
-
-  const handleSubmit = (e: React.FormEvent) => {
+  
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+  
     if (!formData.name.trim() || !formData.email.trim()) {
       toast({
         title: 'Error',
@@ -57,13 +60,13 @@ export default function Members() {
       });
       return;
     }
-
+  
     // Check for email uniqueness (except when editing the same member)
-    const existingMember = members.find(m => 
-      m.email.toLowerCase() === formData.email.toLowerCase() && 
+    const existingMember = members.find(m =>
+      m.email.toLowerCase() === formData.email.toLowerCase() &&
       m.id !== editingMember?.id
     );
-    
+  
     if (existingMember) {
       toast({
         title: 'Error',
@@ -72,25 +75,48 @@ export default function Members() {
       });
       return;
     }
-
+  
     if (editingMember) {
-      updateMember(editingMember.id, formData);
+      await updateMember(editingMember.id, formData);
       toast({
         title: 'Success',
         description: 'Member updated successfully',
       });
     } else {
-      addMember(formData);
+      await addMember(formData);
       toast({
         title: 'Success',
         description: 'Member added successfully',
       });
     }
-
-    setMembers(getMembers());
+  
+    const updatedMembers = await getMembers();
+    setMembers(updatedMembers);
+  
     resetForm();
     setIsDialogOpen(false);
   };
+  
+  useEffect(() => {
+    async function fetchMembers() {
+      const data = await getMembers();
+      setMembers(data);
+    }
+    fetchMembers();
+  }, []);
+  
+  const handleDelete = async (id: string) => {
+    if (window.confirm('Are you sure you want to delete this member? This action cannot be undone.')) {
+      await deleteMember(id);
+      const updatedMembers = await getMembers();
+      setMembers(updatedMembers);
+      toast({
+        title: 'Success',
+        description: 'Member deleted successfully',
+      });
+    }
+  };
+  
 
   const resetForm = () => {
     setFormData({
@@ -113,16 +139,6 @@ export default function Members() {
     setIsDialogOpen(true);
   };
 
-  const handleDelete = (id: string) => {
-    if (window.confirm('Are you sure you want to delete this member? This action cannot be undone.')) {
-      deleteMember(id);
-      setMembers(getMembers());
-      toast({
-        title: 'Success',
-        description: 'Member deleted successfully',
-      });
-    }
-  };
 
   return (
     <div className="space-y-6">
