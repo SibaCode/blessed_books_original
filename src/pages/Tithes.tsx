@@ -125,7 +125,7 @@ export default function Tithes() {
     const reportContent = `
       <div style="font-family: Arial, sans-serif; padding: 20px; max-width: 800px;">
         <div style="text-align: center; margin-bottom: 30px; border-bottom: 2px solid #8B5CF6; padding-bottom: 20px;">
-          <h1 style="color: #8B5CF6; margin: 0;">St Andreas Finance Dashboard</h1>
+          <h1 style="color: #8B5CF6; margin: 0;">St Andreas Catholic Church</h1>
           <h2 style="color: #333; margin: 10px 0;">Tithe Report</h2>
           <p style="color: #666; margin: 5px 0;">Generated on ${new Date().toLocaleDateString()}</p>
         </div>
@@ -133,9 +133,7 @@ export default function Tithes() {
         <div style="margin-bottom: 30px; padding: 15px; background-color: #f8f9fa; border-radius: 8px;">
           <h3 style="color: #333; margin: 0 0 10px 0;">Member Information</h3>
           <p style="margin: 5px 0;"><strong>Name:</strong> ${member.name}</p>
-          <p style="margin: 5px 0;"><strong>Email:</strong> ${member.email}</p>
-          <p style="margin: 5px 0;"><strong>Phone:</strong> ${member.phone}</p>
-          <p style="margin: 5px 0;"><strong>Member Since:</strong> ${new Date(member.dateJoined).toLocaleDateString()}</p>
+    
           <p style="margin: 5px 0;"><strong>Total Contributions:</strong> R${getMemberAllTimeTotal(member.id).toLocaleString()}</p>
         </div>
 
