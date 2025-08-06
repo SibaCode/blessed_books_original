@@ -134,7 +134,7 @@ export default function Tithes() {
           <h3 style="color: #333; margin: 0 0 10px 0;">Member Information</h3>
           <p style="margin: 5px 0;"><strong>Name:</strong> ${member.name}</p>
     
-          <p style="margin: 5px 0;"><strong>Total Contributions:</strong> R${getMemberAllTimeTotal(member.id).toLocaleString()}</p>
+          <p style="margin: 5px 0;"><strong>Total:</strong> R${getMemberAllTimeTotal(member.id).toLocaleString()}</p>
         </div>
 
         ${memberYears.map(year => `
